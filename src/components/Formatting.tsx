@@ -85,3 +85,54 @@ export function Formatting({ view }: { view: EditorView | null }) {
     </div>
   );
 }
+
+/** Anchor to the first visible end of the selection, including backward selections. */
+export function SelectionMenu({ view }: { view: EditorView }) {
+  const host = useRef<HTMLDivElement>(null);
+  const { from, to } = view.state.selection.main;
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    let frame = 0;
+    const place = () => {
+      const bounds = view.scrollDOM.getBoundingClientRect();
+      const a = view.coordsAtPos(from);
+      const b = view.coordsAtPos(to);
+      const top = Math.max(bounds.top + 4, 78);
+      const anchor = [a, b].find(rect => rect && rect.bottom >= top && rect.top < bounds.bottom);
+      if (!anchor || !view.hasFocus) { el.style.visibility = "hidden"; return; }
+      const x = b && a && Math.abs(a.top - b.top) < 2 ? (a.left + b.right) / 2 : anchor.left;
+      const y = anchor.top - el.offsetHeight - 8;
+      const left = Math.max(bounds.left + 4, Math.min(x - el.offsetWidth / 2, bounds.right - el.offsetWidth - 4));
+      el.style.left = left + "px";
+      el.style.top = (y >= top ? y : anchor.bottom + 8) + "px";
+      el.style.visibility = "visible";
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    const resize = new ResizeObserver(schedule);
+    resize.observe(view.scrollDOM);
+    view.scrollDOM.addEventListener("scroll", schedule);
+    view.contentDOM.addEventListener("focus", schedule);
+    view.contentDOM.addEventListener("blur", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      view.scrollDOM.removeEventListener("scroll", schedule);
+      view.contentDOM.removeEventListener("focus", schedule);
+      view.contentDOM.removeEventListener("blur", schedule);
+    };
+  }, [view, from, to]);
+  if (from === to) return null;
+  return (
+    <div className="selection-menu" ref={host} role="group" aria-label="Format selection">
+      {[...inline, link, quote, ...blocks.slice(1)].map(t => (
+        <button key={t.name} className="icon-button" title={t.name} aria-label={t.name}
+          onMouseDown={e => e.preventDefault()} onClick={() => t.run(view)}>{t.icon}</button>
+      ))}
+    </div>
+  );
+}

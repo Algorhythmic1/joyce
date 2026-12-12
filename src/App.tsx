@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import type { EditorView } from "@codemirror/view";
 import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
 import { DocumentBar } from "./components/DocumentBar";
+import { SelectionMenu } from "./components/Formatting";
 import { Editor } from "./components/Editor";
 import { Sidebar, type CreateKind } from "./components/Sidebar";
 import { sectionMarks } from "./editor/sections";
@@ -728,6 +729,7 @@ export default function App() {
         )}
         <div className="workspace-panes">
         <div className="writing-surface" hidden={canvasMaximized} inert={canvasMaximized}>
+        {doc && view && !canvasMaximized && !panel && !palette && <SelectionMenu view={view} />}
         {doc && <DocumentBar key={doc.id} path={doc.path} root={root} save={save} retry={flush}
           reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename} />}
         {doc ? (
