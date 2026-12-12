@@ -1613,3 +1613,25 @@ body.resizing * {
 .publish-panel {
   max-height: calc(100% - var(--toolbar-height) - 16px);
 }
+
+.palette {
+  margin: min(16vh, 150px) auto auto;
+  width: min(510px, 94vw);
+  padding: 0;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--panel-bg);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.palette::backdrop { background: rgba(22,18,32,.24); }
+.palette-input { display: flex; align-items: center; padding: 14px; gap: 10px; border-bottom: 1px solid var(--border); }
+.palette-input input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: inherit; font: 16px var(--ui-font); }
+.palette-input button { border-radius: 5px; background: var(--hover); padding: 5px 8px; color: var(--ui-text); }
+.palette [role=listbox] { max-height: 52vh; overflow-y: auto; padding: 6px; }
+.palette [role=option] { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 11px; text-align: left; border-radius: 7px; }
+.palette [role=option]:hover { background: var(--hover); }
+.palette [aria-selected=true] { background: var(--selected); }
+.palette small { max-width: 55%; color: var(--ui-text); }
+.palette [role=option] > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette p { text-align: center; }

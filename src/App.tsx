@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
+import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
 import { Editor } from "./components/Editor";
 import { Sidebar, type CreateKind } from "./components/Sidebar";
 import { sectionMarks } from "./editor/sections";
@@ -73,6 +74,7 @@ export default function App() {
   const [chars, setChars] = useState(0);
   const [view, setView] = useState<EditorView | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [palette, setPalette] = useState<"files" | "actions" | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [typing, setTyping] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -166,6 +168,7 @@ export default function App() {
         lastCount.current = countWords(text);
         setWords(lastCount.current);
         setChars(countChars(text));
+        remember(path);
         localStorage.setItem(LAST_KEY, path);
       } catch (e) {
         report(e);
@@ -514,7 +517,11 @@ export default function App() {
       if (e.key === "Escape") setPanel(null);
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (key === "m" && e.shiftKey && root) { setCanvasOpen(open => !open); setCanvasMaximized(false); setPanel(null); setTyping(false); }
+      if (key === "p" && root) {
+        setPanel(null);
+        setTyping(false);
+        setPalette(e.shiftKey ? "actions" : "files");
+      } else if (key === "m" && e.shiftKey && root) { setCanvasOpen(open => !open); setCanvasMaximized(false); setPanel(null); setTyping(false); }
       else if (key === "\\") toggleSidebarRef.current();
       else if (key === "n" && root) {
         if (canvasMaximizedRef.current) return;
@@ -619,8 +626,28 @@ export default function App() {
     );
   }
 
+  const targetDir = doc ? dirname(doc.path) : project?.path ?? root;
+  const actions: Choice[] = [
+    { name: "Open document", run: () => setPalette("files") },
+    { name: "New document", run: () => create("file", targetDir) },
+    { name: "New folder", run: () => create("dir", targetDir) },
+    { name: "New project", run: () => create("project", root) },
+    { name: "Choose writing folder", run: pickFolder },
+    { name: "Toggle sidebar", run: toggleSidebar },
+    { name: "Toggle idea canvas", run: () => canvasOpen ? closeCanvas() : setCanvasOpen(true) },
+    { name: "Typography & theme", run: () => setPanel("type") },
+    { name: "Progress & goals", run: () => setPanel("progress") },
+    { name: "Sync", run: () => setPanel("sync") },
+  ];
+  if (doc && !canvasMaximized) actions.push(
+    { name: "Set document goal", run: () => setPanel("docGoal") },
+    { name: "Publish to a site", run: () => setPanel("publish") },
+  );
+
   return (
     <div className={`app${settings.sidebar ? "" : " no-sidebar"}${typing && doc && !canvasOpen ? " typing" : ""}`} style={cssVars}>
+      {palette && <Palette key={palette} title={palette === "files" ? "Open document" : "Find a command"}
+        choices={palette === "files" ? fileChoices(root, tree, openFile) : actions} close={() => setPalette(null)} />}
       {settings.sidebar && (
         <Sidebar
           root={root}
@@ -639,6 +666,7 @@ export default function App() {
           onMove={move}
           onStartRename={setRenaming}
           onTrash={trash}
+          onSearch={setPalette}
           onPickFolder={pickFolder}
         />
       )}

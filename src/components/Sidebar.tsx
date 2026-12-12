@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { basename, dirname, displayName, isWithin, type Entry } from "../fs";
 import { ancestorsOf, findEntry, type Placement } from "../projects";
 import type { SectionIcon } from "../sectionIcons";
-import { BookIcon, Chevron, NewDocIcon, NewFolderIcon, NewProjectIcon } from "./icons";
+import { SearchIcon, BookIcon, Chevron, NewDocIcon, NewFolderIcon, NewProjectIcon } from "./icons";
 import { IconPicker, SectionIconView } from "./IconPicker";
 import { SIDEBAR_WIDTH } from "../settings";
 import { Resizer } from "./Resizer";
@@ -25,6 +25,7 @@ interface Props {
   onTrash: (path: string) => void;
   onSetProject: (path: string, project: boolean) => void;
   onSetIcon: (path: string, icon: SectionIcon | null) => void;
+  onSearch: (mode: "files" | "actions") => void;
   onPickFolder: () => void;
   width: number;
   onResize: (width: number) => void;
@@ -236,6 +237,8 @@ export function Sidebar(props: Props) {
           {basename(root)}
         </button>
         <div className="sidebar-actions">
+          <button className="icon-button" title="Open document (⌘P)" onClick={() => props.onSearch("files")}><SearchIcon /></button>
+          <button className="icon-button" title="Find a command (⇧⌘P)" onClick={() => props.onSearch("actions")}>⌘</button>
           <button className="icon-button" onClick={() => onCreate("file", targetDir)} title="New document (⌘N)">
             <NewDocIcon />
           </button>
