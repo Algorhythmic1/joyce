@@ -84,6 +84,7 @@ export default function App() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [palette, setPalette] = useState<"files" | "actions" | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [focused, setFocused] = useState(false);
   const [typing, setTyping] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [canvasOpen, setCanvasOpen] = useState(false);
@@ -541,6 +542,13 @@ export default function App() {
     return () => window.removeEventListener("mousedown", close);
   }, [panel]);
 
+  const toggleFocus = useCallback(() => {
+    setPanel(null);
+    setTyping(false);
+    setFocused(value => !value);
+    view?.focus();
+  }, [view]);
+
   const createRef = useRef(create);
   createRef.current = create;
   const toggleSidebar = () => updateSettings({ sidebar: !settings.sidebar });
@@ -549,17 +557,26 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPanel(null);
+      if (e.key === "Escape") {
+        setTyping(false);
+        if (!panel && !palette) setFocused(false);
+        setPanel(null);
+      }
+      if (palette) return;
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (key === "p" && root) {
+      if (key === "f" && e.shiftKey && doc && !canvasMaximizedRef.current) {
+        toggleFocus();
+      } else if (key === "p" && root) {
+        setFocused(false);
         setPanel(null);
         setTyping(false);
         setPalette(e.shiftKey ? "actions" : "files");
-      } else if (key === "m" && e.shiftKey && root) { setCanvasOpen(open => !open); setCanvasMaximized(false); setPanel(null); setTyping(false); }
-      else if (key === "\\") toggleSidebarRef.current();
+      } else if (key === "m" && e.shiftKey && root) { setFocused(false); setCanvasOpen(open => !open); setCanvasMaximized(false); setPanel(null); setTyping(false); }
+      else if (key === "\\") { setFocused(false); toggleSidebarRef.current(); }
       else if (key === "n" && root) {
         if (canvasMaximizedRef.current) return;
+        setFocused(false);
         const dir = doc ? dirname(doc.path) : (project?.path ?? root);
         createRef.current(e.shiftKey ? "dir" : "file", dir);
       } else return;
@@ -567,7 +584,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [root, doc, project]);
+  }, [root, doc, project, panel, palette, toggleFocus]);
 
   useEffect(() => {
     const previous = previousCanvas.current;
@@ -578,11 +595,21 @@ export default function App() {
     previousCanvas.current = { open: canvasOpen, maximized: canvasMaximized };
   }, [canvasOpen, canvasMaximized, view]);
 
-  // Fade the chrome out while typing; any mouse movement brings it back.
+  const typingTimer = useRef<number | undefined>(undefined);
+  const startTyping = () => {
+    if (!settings.autoHide || focused || canvasOpen) return;
+    setTyping(true);
+    clearTimeout(typingTimer.current);
+    typingTimer.current = window.setTimeout(() => setTyping(false), 2400);
+  };
   useEffect(() => {
     const show = () => setTyping(false);
-    window.addEventListener("mousemove", show);
-    return () => window.removeEventListener("mousemove", show);
+    const events = ["pointermove", "pointerdown", "focusin", "wheel"];
+    events.forEach(event => window.addEventListener(event, show));
+    return () => {
+      clearTimeout(typingTimer.current);
+      events.forEach(event => window.removeEventListener(event, show));
+    };
   }, []);
 
   useEffect(() => {
@@ -676,12 +703,15 @@ export default function App() {
     { name: "Sync", run: () => setPanel("sync") },
   ];
   if (doc && !canvasMaximized) actions.push(
+    { name: "Focus mode", run: toggleFocus },
     { name: "Set document goal", run: () => setPanel("docGoal") },
     { name: "Publish to a site", run: () => setPanel("publish") },
   );
 
+  const focusMode = focused && !!doc;
+  const enterFocus = doc && !canvasMaximized ? toggleFocus : undefined;
   return (
-    <div className={`app${settings.sidebar ? "" : " no-sidebar"}${typing && doc && !canvasOpen ? " typing" : ""}`} style={cssVars}>
+    <div className={`app${settings.sidebar ? "" : " no-sidebar"}${typing && doc && !canvasOpen && !panel ? " typing" : ""}${focusMode ? " focus-mode" : ""}${settings.focusCount ? " focus-count" : ""}`} style={cssVars}>
       {palette && <Palette key={palette} title={palette === "files" ? "Open document" : "Find a command"}
         choices={palette === "files" ? fileChoices(root, tree, openFile) : actions} close={() => setPalette(null)} />}
       {settings.sidebar && (
@@ -710,10 +740,12 @@ export default function App() {
       <main
         className="main"
         onKeyDown={(e) =>
-          !e.metaKey && !e.ctrlKey && e.key.length === 1 && (e.target as Element).closest(".cm-editor") && setTyping(true)
+          !e.metaKey && !e.ctrlKey && e.key.length === 1 && (e.target as Element).closest(".cm-editor") && startTyping()
         }
       >
+        {focusMode && <button className="exit-focus" onClick={toggleFocus} title="Exit focus mode (Esc)">Exit focus</button>}
         <Toolbar
+          onFocus={enterFocus}
           view={canvasMaximized ? null : view}
           canvasOpen={canvasOpen}
           canvasMaximized={canvasMaximized}
@@ -726,7 +758,7 @@ export default function App() {
           syncTitle={sync.info?.enabled ? `Sync: ${statusText(sync.info.status)}` : "Sync"}
           hasDoc={!!doc && !canvasMaximized}
         />
-        {panel === "type" && <SettingsPanel settings={settings} onChange={updateSettings} />}
+        {panel === "type" && <SettingsPanel enterFocus={enterFocus} settings={settings} onChange={updateSettings} />}
         {panel === "progress" && <ProgressPanel />}
         {panel === "sync" && <SyncPanel info={sync.info} reload={sync.reload} root={root} />}
         {panel === "docGoal" && doc && <DocGoalPanel key={doc.path} path={doc.path} goal={docGoal} words={words} chars={chars} />}
@@ -735,7 +767,7 @@ export default function App() {
         )}
         <div className="workspace-panes">
         <div className="writing-surface" hidden={canvasMaximized} inert={canvasMaximized}>
-        {doc && view && !canvasMaximized && !panel && !palette && <SelectionMenu view={view} />}
+        {doc && view && !focusMode && !canvasMaximized && !panel && !palette && <SelectionMenu view={view} />}
         {doc && <DocumentBar key={doc.id} path={doc.path} root={root} save={save} retry={flush}
           reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename}>
           {readingControls}

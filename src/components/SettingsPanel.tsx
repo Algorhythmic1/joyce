@@ -2,6 +2,7 @@ import { FONTS, type Settings, type Theme } from "../settings";
 
 interface Props {
   settings: Settings;
+  enterFocus?: () => void;
   onChange: (patch: Partial<Settings>) => void;
 }
 
@@ -13,10 +14,20 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: "dark", label: "Dark" },
 ];
 
-export function SettingsPanel({ settings, onChange }: Props) {
+export function SettingsPanel({ settings, onChange, enterFocus }: Props) {
   const isCustom = !FONTS.some((f) => f.name === settings.font);
   return (
     <div className="panel settings-panel" onMouseDown={(e) => e.stopPropagation()}>
+      <section className="status-settings">
+        <h3>Writing mode</h3>
+        <div className="segmented three">
+          <button className={!settings.autoHide ? "selected" : ""} onClick={() => onChange({ autoHide: false })}>Standard</button>
+          <button className={settings.autoHide ? "selected" : ""} onClick={() => onChange({ autoHide: true })}>Auto-hide</button>
+          <button disabled={!enterFocus} onClick={enterFocus}>Focus</button>
+        </div>
+        <label><input type="checkbox" checked={settings.focusCount} onChange={e => onChange({ focusCount: e.target.checked })} />
+          Keep count in focus mode</label>
+      </section>
       <section>
         <h3>Typeface</h3>
         <div className="font-list">

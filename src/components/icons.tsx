@@ -90,3 +90,4 @@ export const SearchIcon = () => <Svg><circle cx="6.6" cy="6.6" r="4.8"/><path d=
 export const FileIcon = () => <Svg><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5zM9 2v4h4M6 9h4M6 11.5h3"/></Svg>;
 export const FolderIcon = () => <Svg><path d="M1.5 4.5v7a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 13 4.5H8L6.5 2.5H3A1.5 1.5 0 0 0 1.5 4z"/></Svg>;
 export const ImageIcon = () => <Svg><rect x="1.5" y="2" width="13" height="12" rx="2"/><circle cx="5" cy="6" r="1"/><path d="m2 12 4-3 2 2 3-4 3 4"/></Svg>;
+export const FocusIcon = () => <Svg><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><circle cx="8" cy="8" r="1.6"/></Svg>;

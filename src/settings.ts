@@ -10,6 +10,8 @@ export interface Settings {
   sidebar: boolean;
   showReadingTime: boolean;
   showToday: boolean;
+  autoHide: boolean;
+  focusCount: boolean;
   showCharacters: boolean;
   /** Sidebar width in pixels. */
   sidebarWidth: number;
@@ -52,6 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebar: true,
   showReadingTime: true,
   showToday: true,
+  autoHide: true,
+  focusCount: false,
   showCharacters: false,
   sidebarWidth: SIDEBAR_WIDTH.default,
   canvasWidth: null,

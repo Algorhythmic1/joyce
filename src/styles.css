@@ -1720,3 +1720,14 @@ body.resizing * {
   .breadcrumbs { display: none; }
   .document-bar { padding-inline: 6px; }
 }
+
+.focus-mode :is(.toolbar, .sidebar, .canvas-pane, .document-bar:not(.error)),
+.focus-mode:not(.focus-count) .statusbar:not(.alert),
+.focus-mode .statusbar-count ~ * { display: none; }
+.exit-focus {
+  position: absolute; z-index: 5; right: 12px; top: 8px;
+  border-radius: 6px; padding: 7px 12px; color: var(--ui-text); background: var(--sidebar-bg);
+  opacity: 0; transition: opacity .2s;
+}
+.exit-focus:hover, .exit-focus:focus-visible { opacity: 1; }
+@media (hover: none) { .exit-focus { opacity: 1; } }

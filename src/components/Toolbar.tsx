@@ -1,10 +1,11 @@
 import type { EditorView } from "@codemirror/view";
 import { Formatting } from "./Formatting";
-import { CanvasIcon, CloudIcon, ProgressRing, PublishIcon, SidebarIcon } from "./icons";
+import { FocusIcon, CanvasIcon, CloudIcon, ProgressRing, PublishIcon, SidebarIcon } from "./icons";
 
 interface Props {
   canvasOpen: boolean;
   canvasMaximized: boolean;
+  onFocus?: () => void;
   onToggleCanvas: () => void;
   view: EditorView | null;
   onToggleSidebar: () => void;
@@ -21,7 +22,7 @@ interface Props {
 
 export type Panel = "type" | "progress" | "publish" | "docGoal" | "sync";
 
-export function Toolbar({ view, onToggleSidebar, panel, onTogglePanel, todayProgress, hasDoc, syncState, syncTitle, canvasOpen, canvasMaximized, onToggleCanvas }: Props) {
+export function Toolbar({ view, onFocus, onToggleSidebar, panel, onTogglePanel, todayProgress, hasDoc, syncState, syncTitle, canvasOpen, canvasMaximized, onToggleCanvas }: Props) {
   return (
     <header className="toolbar" data-tauri-drag-region>
       <button className="icon-button sidebar-toggle" onClick={onToggleSidebar} title="Toggle sidebar (⌘\)">
@@ -29,6 +30,7 @@ export function Toolbar({ view, onToggleSidebar, panel, onTogglePanel, todayProg
       </button>
       {canvasMaximized ? <div className="toolbar-canvas-label" data-tauri-drag-region>Ideas / Canvas</div> : <Formatting view={view} />}
       <div className="panel-buttons">
+        {onFocus && <button className="icon-button" aria-label="Focus mode" title="Focus mode (⇧⌘F)" onClick={onFocus}><FocusIcon /></button>}
         <button className={`icon-button${canvasOpen ? " active" : ""}`} aria-label="Toggle idea canvas" aria-pressed={canvasOpen} title="Idea canvas (⇧⌘M)"
           onMouseDown={e => e.stopPropagation()} onClick={onToggleCanvas}><CanvasIcon/></button>
         <button
