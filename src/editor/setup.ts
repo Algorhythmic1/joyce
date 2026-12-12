@@ -38,7 +38,7 @@ const surface = EditorView.theme({
     maxWidth: "var(--measure)",
     width: "100%",
     margin: "0 auto",
-    padding: "min(18vh, 140px) 2rem 45vh",
+    padding: "max(92px, min(18vh, 140px)) 2rem 45vh",
     caretColor: "var(--accent)",
     fontVariantLigatures: "common-ligatures",
     hyphens: "auto",

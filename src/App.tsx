@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
+import { DocumentBar } from "./components/DocumentBar";
 import { Editor } from "./components/Editor";
 import { Sidebar, type CreateKind } from "./components/Sidebar";
 import { sectionMarks } from "./editor/sections";
@@ -73,6 +74,7 @@ export default function App() {
   const [words, setWords] = useState(0);
   const [chars, setChars] = useState(0);
   const [view, setView] = useState<EditorView | null>(null);
+  const [reveal, setReveal] = useState<{ path: string } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [palette, setPalette] = useState<"files" | "actions" | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -96,11 +98,30 @@ export default function App() {
   const pending = useRef<{ path: string; text: string } | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
 
-  const flush = useCallback(async () => {
+  const [save, setSave] = useState<"saving" | "saved" | "error">("saved");
+  const writing = useRef<Promise<boolean> | null>(null);
+  // A switch, blur and timer may race. Keep the latest draft until its write succeeds.
+  const flush = useCallback(async (): Promise<boolean> => {
     clearTimeout(saveTimer.current);
-    const p = pending.current;
-    pending.current = null;
-    if (p) await storage.write(p.path, p.text).catch(report);
+    while (pending.current) {
+      if (!writing.current) {
+        const draft = pending.current;
+        setSave("saving");
+        writing.current = storage.write(draft.path, draft.text).then(() => {
+          if (pending.current === draft) {
+            pending.current = null;
+            setSave("saved");
+          }
+          return true;
+        }).catch(error => {
+          report(error);
+          setSave("error");
+          return false;
+        }).finally(() => { writing.current = null; });
+      }
+      if (!await writing.current) return false;
+    }
+    return true;
   }, [report]);
 
   // Word count of the open document as of the last change, for measuring each edit.
@@ -115,6 +136,7 @@ export default function App() {
     setChars(countChars(text));
     // Another computer's edit is already on disk; nothing to save.
     if (fromSync) return;
+    setSave("saving");
     pending.current = { path: doc.path, text };
     clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(flush, SAVE_DELAY);
@@ -122,11 +144,16 @@ export default function App() {
 
   useEffect(() => {
     const onHide = () => void flush();
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!pending.current) return;
+      void flush();
+      if (!isTauri) event.preventDefault();
+    };
     window.addEventListener("blur", onHide);
-    window.addEventListener("beforeunload", onHide);
+    window.addEventListener("beforeunload", beforeUnload);
     return () => {
       window.removeEventListener("blur", onHide);
-      window.removeEventListener("beforeunload", onHide);
+      window.removeEventListener("beforeunload", beforeUnload);
     };
   }, [flush]);
 
@@ -139,7 +166,7 @@ export default function App() {
       const window = getCurrentWindow();
       const unlisten = await window.onCloseRequested(async e => {
         e.preventDefault();
-        try { await flush(); await flushFolderState(); await flushCanvases(); await window.destroy(); }
+        try { if (!await flush()) return; await flushFolderState(); await flushCanvases(); await window.destroy(); }
         catch (error) { report(`Joyce is still open because saving failed: ${String(error)}`); }
       });
       if (disposed) unlisten(); else off = unlisten;
@@ -160,7 +187,7 @@ export default function App() {
   const openFile = useCallback(
     async (path: string) => {
       setCanvasMaximized(false);
-      await flush();
+      if (!await flush()) return;
       try {
         const text = await storage.read(path);
         setProject(null);
@@ -193,11 +220,12 @@ export default function App() {
   const pickFolder = async () => {
     const picked = await storage.pickFolder().catch(report);
     if (!picked) return;
-    await flush();
+    if (!await flush()) return;
     try { await flushCanvases(); } catch (e) { report(e); return; }
     setCanvasOpen(false);
     setCanvasMaximized(false);
     setDoc(null);
+    setProject(null);
     localStorage.setItem(ROOT_KEY, picked);
     setRoot(picked);
   };
@@ -268,7 +296,7 @@ export default function App() {
 
   const relocate = async (path: string, to: string, beforeRefresh?: () => Promise<void>): Promise<boolean> => {
     try {
-      await flush();
+      if (!await flush()) return false;
       await renameOnDisk(path, to);
       // Order bookkeeping happens before the sidebar redraws, so nothing jumps around.
       await beforeRefresh?.();
@@ -365,7 +393,7 @@ export default function App() {
     if (clash) return report(`“${displayName(clash)}” is already in “${basename(destDir)}”.`);
 
     try {
-      await flush();
+      if (!await flush()) return;
       const node = srcOrdered ? await takeFromOrder(srcEntry!, name) : undefined;
       for (const n of family) await renameOnDisk(join(srcDir, n), join(destDir, n));
       if (destEntry && destOrdered) await insertIntoOrder(destEntry, node ?? { name, children: [] }, placement ?? "end");
@@ -409,7 +437,7 @@ export default function App() {
     async (path: string) => {
       const entry = findEntry(tree, path);
       if (!entry) return;
-      await flush();
+      if (!await flush()) return;
       try {
         const compiled = await compileProject(entry);
         setDoc(null);
@@ -430,7 +458,7 @@ export default function App() {
 
   const trash = async (path: string) => {
     try {
-      await flush();
+      if (!await flush()) return;
       await releaseCanvases(path);
       await storage.trash(path);
       forgetLinks(path);
@@ -471,7 +499,7 @@ export default function App() {
           const ext = basename(doc.path).match(TEXT_EXT)?.[0] ?? ".md";
           const copy = uniquePath(dirname(doc.path), `${displayName(basename(doc.path))} (from another computer)`, ext, allPaths(tree));
           await storage.write(copy, text);
-          await flush();
+          if (!await flush()) return;
           await refresh();
           return;
         }
@@ -652,6 +680,7 @@ export default function App() {
         <Sidebar
           root={root}
           tree={tree}
+          reveal={reveal}
           openPath={doc?.path ?? null}
           openProject={project?.path ?? null}
           renaming={renaming}
@@ -698,6 +727,8 @@ export default function App() {
         )}
         <div className="workspace-panes">
         <div className="writing-surface" hidden={canvasMaximized} inert={canvasMaximized}>
+        {doc && <DocumentBar key={doc.id} path={doc.path} root={root} save={save} retry={flush}
+          reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename} />}
         {doc ? (
           <Editor
             key={doc.id}

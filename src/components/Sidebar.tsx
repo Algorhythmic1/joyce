@@ -12,6 +12,7 @@ export type CreateKind = "file" | "dir" | "project";
 interface Props {
   root: string;
   tree: Entry[];
+  reveal: { path: string } | null;
   openPath: string | null;
   /** Project shown as one continuous document, if any. */
   openProject: string | null;
@@ -56,6 +57,19 @@ export function Sidebar(props: Props) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [picker, setPicker] = useState<{ entry: Entry; x: number; y: number } | null>(null);
+
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const path = props.reveal?.path;
+    if (!path) return;
+    setExpanded(prev => new Set([...prev, ...(ancestorsOf(tree, path) ?? []), path]));
+    const frame = requestAnimationFrame(() => {
+      const rows = sidebar.current?.querySelectorAll<HTMLElement>("[data-path]");
+      const item = Array.from(rows ?? []).find(row => row.dataset.path === path);
+      (item ?? sidebar.current?.querySelector<HTMLElement>(".folder-name"))?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [props.reveal]);
 
   // Reveal the open document (or project) by expanding the folders and sections around it.
   useEffect(() => {
@@ -236,7 +250,7 @@ export function Sidebar(props: Props) {
 
   return (
     <aside
-      className="sidebar"
+      ref={sidebar} className="sidebar"
       onContextMenu={(e) => openMenu(e, null)}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null);
@@ -392,7 +406,7 @@ function TreeLevel(props: LevelProps) {
           <li key={entry.path}>
             <div
               {...drag.rowProps(entry, ordered)}
-              className={classes}
+              data-path={entry.path} className={classes}
               role="treeitem" tabIndex={0} aria-selected={selected}
               aria-label={entry.isDir ? entry.name : displayName(entry.name)}
               aria-expanded={expandable ? isOpen : undefined}
