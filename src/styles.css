@@ -1635,3 +1635,17 @@ body.resizing * {
 .palette small { max-width: 55%; color: var(--ui-text); }
 .palette [role=option] > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette p { text-align: center; }
+
+.folder-name, .new-button { display: flex; align-items: center; gap: 8px; }
+.folder-name span { overflow: hidden; text-overflow: ellipsis; }
+.folder-name svg { flex: none; }
+.sidebar-actions { gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.new-button { margin-right: auto; padding: 6px 10px; border-radius: 7px; font-weight: 550; background: var(--panel-bg); border: 1px solid var(--border); }
+.new-button:hover, .row-more:hover { background: var(--hover); }
+.tree-row { height: 34px; padding-right: 3px; }
+.tree-icon { margin-right: 5px; }
+.row-more { margin-left: auto; opacity: 0; padding: 6px; border-radius: 5px; color: var(--ui-text); }
+.tree-row:hover .row-more, .tree-row:focus-within .row-more { opacity: 1; }
+.sidebar-menu { display: grid; max-height: calc(100dvh - 12px); overflow: auto; }
+.sidebar-menu button { padding: 8px 12px; border-radius: 5px; text-align: left; }
+.sidebar-menu button:hover, .sidebar-menu button:focus-visible { background: var(--selected); }

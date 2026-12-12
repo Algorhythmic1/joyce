@@ -87,3 +87,5 @@ export const CloudIcon = () => (
   </Svg>
 );
 export const SearchIcon = () => <Svg><circle cx="6.6" cy="6.6" r="4.8"/><path d="m10.2 10.2 4 4"/></Svg>;
+export const FileIcon = () => <Svg><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5zM9 2v4h4M6 9h4M6 11.5h3"/></Svg>;
+export const FolderIcon = () => <Svg><path d="M1.5 4.5v7a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 13 4.5H8L6.5 2.5H3A1.5 1.5 0 0 0 1.5 4z"/></Svg>;

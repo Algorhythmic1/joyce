@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { basename, dirname, displayName, isWithin, type Entry } from "../fs";
-import { ancestorsOf, findEntry, type Placement } from "../projects";
+import { isOrdered, ancestorsOf, findEntry, type Placement } from "../projects";
 import type { SectionIcon } from "../sectionIcons";
-import { SearchIcon, BookIcon, Chevron, NewDocIcon, NewFolderIcon, NewProjectIcon } from "./icons";
+import { SearchIcon, BookIcon, Chevron, FileIcon, FolderIcon } from "./icons";
 import { IconPicker, SectionIconView } from "./IconPicker";
 import { SIDEBAR_WIDTH } from "../settings";
 import { Resizer } from "./Resizer";
@@ -31,7 +31,7 @@ interface Props {
   onResize: (width: number) => void;
 }
 
-type Menu = { x: number; y: number; entry: Entry | null; ordered: boolean };
+type Menu = { x: number; y: number; entry: Entry | null; ordered: boolean; createOnly?: boolean };
 
 /** How long to hover a collapsed folder while dragging before it opens. */
 const SPRING_OPEN_MS = 650;
@@ -53,6 +53,7 @@ export interface DragHandlers {
 export function Sidebar(props: Props) {
   const { root, tree, openPath, onCreate, onPickFolder } = props;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [picker, setPicker] = useState<{ entry: Entry; x: number; y: number } | null>(null);
 
@@ -76,6 +77,14 @@ export function Sidebar(props: Props) {
       window.removeEventListener("click", close);
       window.removeEventListener("blur", close);
     };
+  }, [menu]);
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el || !menu) return;
+    el.style.left = Math.max(6, Math.min(menu.x, innerWidth - el.offsetWidth - 6)) + "px";
+    el.style.top = Math.max(6, Math.min(menu.y, innerHeight - el.offsetHeight - 6)) + "px";
+    el.querySelector("button")?.focus();
   }, [menu]);
 
   const toggle = (path: string) =>
@@ -198,10 +207,11 @@ export function Sidebar(props: Props) {
   const openMenu = (e: React.MouseEvent, entry: Entry | null, ordered = false) => {
     e.preventDefault();
     e.stopPropagation();
-    setMenu({ x: e.clientX, y: e.clientY, entry, ordered });
+    const r = e.currentTarget.getBoundingClientRect();
+    setMenu(e.type === "click" ? { x: r.left, y: r.bottom, entry, ordered } : { x: e.clientX, y: e.clientY, entry, ordered });
   };
 
-  const menuDir = menu?.entry ? (menu.entry.isDir ? menu.entry.path : dirname(menu.entry.path)) : root;
+  const menuDir = menu?.createOnly ? targetDir : menu?.entry ? (menu.entry.isDir ? menu.entry.path : dirname(menu.entry.path)) : root;
   // In a project, "new" lands right after the section that was right-clicked.
   const menuPlacement: Placement | undefined =
     menu?.entry && !menu.entry.isDir && menu.ordered ? { after: menu.entry.name } : undefined;
@@ -234,23 +244,44 @@ export function Sidebar(props: Props) {
     >
       <div className="sidebar-header" data-tauri-drag-region>
         <button className="folder-name" onClick={onPickFolder} title="Choose a different folder">
-          {basename(root)}
+          <span>{basename(root)}</span><Chevron open />
         </button>
         <div className="sidebar-actions">
+          <button className="new-button" aria-expanded={!!menu?.createOnly} onClick={e => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu(menu?.createOnly ? null : { x: r.left, y: r.bottom + 4, entry: null, ordered: isOrdered(tree, root, targetDir), createOnly: true });
+          }}>＋ New <Chevron open /></button>
           <button className="icon-button" title="Open document (⌘P)" onClick={() => props.onSearch("files")}><SearchIcon /></button>
-          <button className="icon-button" title="Find a command (⇧⌘P)" onClick={() => props.onSearch("actions")}>⌘</button>
-          <button className="icon-button" onClick={() => onCreate("file", targetDir)} title="New document (⌘N)">
-            <NewDocIcon />
-          </button>
-          <button className="icon-button" onClick={() => onCreate("dir", targetDir)} title="New folder (⇧⌘N)">
-            <NewFolderIcon />
-          </button>
-          <button className="icon-button" onClick={() => onCreate("project", root)} title="New project">
-            <NewProjectIcon />
-          </button>
+          <button className="icon-button" aria-label="Find a command" title="Find a command (⇧⌘P)" onClick={() => props.onSearch("actions")}>⌘</button>
         </div>
       </div>
-      <nav
+      <nav aria-label="Documents" role="tree"
+        onKeyDown={e => {
+          const row = e.target as HTMLElement;
+          if (!row.matches(".tree-row")) return;
+          const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(".tree-row"));
+          const index = rows.indexOf(row);
+          const open = row.getAttribute("aria-expanded");
+          switch (e.key) {
+            case "ArrowDown": rows[index + 1]?.focus(); break;
+            case "ArrowUp": rows[index - 1]?.focus(); break;
+            case "Home": rows[0]?.focus(); break;
+            case "End": rows.at(-1)?.focus(); break;
+            case "ArrowRight":
+              if (open === "false") row.querySelector<HTMLElement>(".tree-chevron")?.click();
+              else if (open) rows[index + 1]?.focus();
+              break;
+            case "ArrowLeft":
+              if (open === "true") row.querySelector<HTMLElement>(".tree-chevron")?.click();
+              else row.closest("ul")?.previousElementSibling?.closest<HTMLElement>(".tree-row")?.focus();
+              break;
+            case "Enter": case " ": row.click(); break;
+            case "ContextMenu": row.querySelector<HTMLElement>(".row-more")?.click(); break;
+            default: return;
+          }
+          e.preventDefault();
+        }}
         className={`tree${target?.dir === root && !target.row ? " drop-root" : ""}`}
         onDragOver={(e) => dragOver(e, { dir: root })}
         onDrop={(e) => drop(e, { dir: root })}
@@ -273,27 +304,33 @@ export function Sidebar(props: Props) {
         )}
       </nav>
       {menu && (
-        <ul className="context-menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
-          <li onClick={act(() => onCreate("file", menuDir, menuPlacement))}>{menuInProject ? "New Section" : "New Document"}</li>
-          <li onClick={act(() => onCreate("dir", menuDir, menuPlacement))}>{menuInProject ? "New Part" : "New Folder"}</li>
-          {!menuInProject && <li onClick={act(() => onCreate("project", menuDir))}>New Project</li>}
+        <div ref={menuRef} className="context-menu sidebar-menu" onKeyDown={e => {
+          if (e.key === "Escape") { setMenu(null); return; }
+          if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+          e.preventDefault();
+          const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+          buttons[(buttons.indexOf(e.target as HTMLButtonElement) + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
+        }} style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          <button onClick={act(() => onCreate("file", menuDir, menuPlacement))}>{menuInProject ? "New Section" : "New Document"}</button>
+          <button onClick={act(() => onCreate("dir", menuDir, menuPlacement))}>{menuInProject ? "New Part" : "New Folder"}</button>
+          {(menu.createOnly || !menuInProject) && <button onClick={act(() => onCreate("project", menu.createOnly ? root : menuDir))}>New Project</button>}
           {menu.entry && menu.ordered && !menu.entry.isDir && (
-            <li onClick={act(() => onCreate("file", dirname(menu.entry!.path), { into: menu.entry!.name }))}>New Sub-section</li>
+            <button onClick={act(() => onCreate("file", dirname(menu.entry!.path), { into: menu.entry!.name }))}>New Sub-section</button>
           )}
           {menu.entry && (
             <>
               <hr />
-              {menu.ordered && <li onClick={act(() => openPicker(menu.entry!, menu.x, menu.y))}>Icon…</li>}
+              {menu.ordered && <button onClick={act(() => openPicker(menu.entry!, menu.x, menu.y))}>Icon…</button>}
               {menu.entry.isDir && !menu.ordered && (
-                <li onClick={act(() => props.onSetProject(menu.entry!.path, !menu.entry!.meta?.project))}>
+                <button onClick={act(() => props.onSetProject(menu.entry!.path, !menu.entry!.meta?.project))}>
                   {menu.entry.meta?.project ? "Make Into Folder" : "Make Into Project"}
-                </li>
+                </button>
               )}
-              <li onClick={act(() => props.onStartRename(menu.entry!.path))}>Rename</li>
-              <li onClick={act(() => props.onTrash(menu.entry!.path))}>Move to Trash</li>
+              <button onClick={act(() => props.onStartRename(menu.entry!.path))}>Rename</button>
+              <button onClick={act(() => props.onTrash(menu.entry!.path))}>Move to Trash</button>
             </>
           )}
-        </ul>
+        </div>
       )}
       <Resizer
         edge="right"
@@ -356,6 +393,9 @@ function TreeLevel(props: LevelProps) {
             <div
               {...drag.rowProps(entry, ordered)}
               className={classes}
+              role="treeitem" tabIndex={0} aria-selected={selected}
+              aria-label={entry.isDir ? entry.name : displayName(entry.name)}
+              aria-expanded={expandable ? isOpen : undefined}
               style={{ paddingLeft: 10 + depth * 14 }}
               onClick={() => {
                 if (isProject) {
@@ -383,7 +423,7 @@ function TreeLevel(props: LevelProps) {
                   <BookIcon />
                 </span>
               ) : (
-                ordered && (
+                ordered ? (
                   // Every row in a project has an icon slot, so names line up; click it to choose.
                   <button
                     className={`tree-icon section-icon${entry.icon ? "" : " empty"}`}
@@ -398,7 +438,7 @@ function TreeLevel(props: LevelProps) {
                   >
                     {entry.icon ? <SectionIconView icon={entry.icon} /> : <span className="icon-dot" />}
                   </button>
-                )
+                ) : <span className="tree-icon">{entry.isDir ? <FolderIcon /> : <FileIcon />}</span>
               )}
               {renaming === entry.path ? (
                 <RenameInput entry={entry} onDone={(name) => props.onRename(entry.path, name)} />
@@ -411,6 +451,11 @@ function TreeLevel(props: LevelProps) {
                   {entry.isDir ? entry.name : displayName(entry.name)}
                 </span>
               )}
+              {renaming !== entry.path && <button className="row-more" aria-label={`Actions for ${entry.name}`}
+                onDoubleClick={e => e.stopPropagation()}
+                onClick={e => {
+                  openMenu(e, entry, ordered);
+                }}>•••</button>}
             </div>
             {expandable && isOpen && hasChildren && (
               <TreeLevel {...props} entries={entry.children!} depth={depth + 1} ordered={ordered || isProject} />
