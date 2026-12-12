@@ -97,7 +97,7 @@ function loadDemo(): DemoFs {
     dirs: [DEMO_ROOT, `${DEMO_ROOT}/Drafts`],
     files: {
       [`${DEMO_ROOT}/Welcome.md`]:
-        "# Welcome to Joyce\n\nA quiet place to write. Everything you type is saved as a plain **Markdown** file in a folder you choose, so your words are never locked inside an app.\n\n## A few things to try\n\n- Select text and press *⌘B* or *⌘I*\n- Press ⌘1, ⌘2 or ⌘3 for headings\n- Press ⌘\\ to hide the sidebar\n- Click **Aa** to change the typeface\n\n> The toolbar fades away while you type. Move the mouse to bring it back.\n",
+        "# Welcome to Joyce\n\nA quiet place to write. This browser demo stores writing locally in your browser. The desktop app saves plain **Markdown** files in a folder you choose.\n\n## A few things to try\n\n- Select text and press *⌘B* or *⌘I*\n- Press ⌘1, ⌘2 or ⌘3 for headings\n- Press ⌘\\ to hide the sidebar\n- Click **Aa** to change the typeface\n\n> The toolbar fades away while you type. Move the mouse to bring it back.\n",
       [`${DEMO_ROOT}/Drafts/Chapter One.md`]: "# Chapter One\n\nStately, plump Buck Mulligan came from the stairhead…\n",
     },
   };

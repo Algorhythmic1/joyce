@@ -1681,3 +1681,9 @@ body.resizing * {
   padding: 4px; box-shadow: var(--shadow); max-width: calc(100vw - 8px); overflow-x: auto;
 }
 .selection-menu button:nth-child(6) { margin-left: 4px; }
+
+.welcome { overflow-y: auto; justify-content: safe center; gap: 10px; }
+.welcome > button { width: min(242px, 100%); min-height: 40px; flex: none; }
+.welcome p { line-height: 1.6; margin-bottom: 14px; }
+.empty-actions { text-align: center; padding: 18px; }
+.empty-actions button { margin: 4px; }

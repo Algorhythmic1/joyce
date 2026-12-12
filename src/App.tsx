@@ -3,6 +3,7 @@ import type { EditorView } from "@codemirror/view";
 import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
 import { DocumentBar } from "./components/DocumentBar";
 import { SelectionMenu } from "./components/Formatting";
+import { Welcome } from "./components/Welcome";
 import { Editor } from "./components/Editor";
 import { Sidebar, type CreateKind } from "./components/Sidebar";
 import { sectionMarks } from "./editor/sections";
@@ -647,13 +648,11 @@ export default function App() {
   } as React.CSSProperties;
 
   if (!root) {
-    return (
-      <div className="welcome" data-tauri-drag-region>
-        <h1>Joyce</h1>
-        <p>Your writing lives as plain Markdown files in a folder of your choosing.</p>
-        <button className="primary" onClick={pickFolder}>Choose a Folder</button>
-      </div>
-    );
+    return <Welcome open={(folder, path) => {
+      localStorage.setItem(ROOT_KEY, folder);
+      if (path) localStorage.setItem(LAST_KEY, path);
+      setRoot(folder);
+    }} />;
   }
 
   const targetDir = doc ? dirname(doc.path) : project?.path ?? root;
@@ -758,7 +757,11 @@ export default function App() {
           />
         ) : (
           <div className="empty">
-            <p>Select a document, or press ⌘N to start a new one.</p>
+            <div className="empty-actions">
+              <p>Select a document or start a new one.</p>
+              <button className="primary" onClick={() => create("file", root)}>New document</button>
+              <button className="secondary" onClick={() => setPalette("files")}>Open document</button>
+            </div>
           </div>
         )}
         {project && (
