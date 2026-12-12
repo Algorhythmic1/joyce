@@ -32,6 +32,7 @@ import { ASSETS_DIR, allPaths, basename, dirname, displayName, isTauri, isWithin
 import { CANVAS_WIDTH, fontStack, loadSettings, saveSettings, type Settings } from "./settings";
 import { Resizer } from "./components/Resizer";
 
+const narrowScreen = matchMedia("(max-width: 740px)");
 const ROOT_KEY = "joyce:root";
 const LAST_KEY = "joyce:last-file";
 const SAVE_DELAY = 400;
@@ -74,10 +75,10 @@ export default function App() {
   const [doc, setDoc] = useState<{ id: number; path: string; text: string } | null>(null);
   const nextId = useRef(0);
   // A project shown as one continuous, read-only document. Exclusive with `doc`.
-  const [project, setProject] = useState<{ path: string; compiled: Compiled; version: number } | null>(null);
+  const [project, setProject] = useState<{ path: string; compiled: Compiled; version: number; startAt?: number } | null>(null);
   const [words, setWords] = useState(0);
   const [chars, setChars] = useState(0);
-  const [, setEditorState] = useState<EditorView["state"]>();
+  const [, setSelection] = useState<EditorView["state"]["selection"]>();
   const [reader, setReader] = useState<EditorView | null>(null);
   const [view, setView] = useState<EditorView | null>(null);
   const [reveal, setReveal] = useState<{ path: string } | null>(null);
@@ -88,7 +89,19 @@ export default function App() {
   const [typing, setTyping] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [canvasOpen, setCanvasOpen] = useState(false);
-  const [canvasMaximized, setCanvasMaximized] = useState(false);
+  const [narrow, setNarrow] = useState(() => narrowScreen.matches);
+  const [drawer, setDrawer] = useState(false);
+  const showSidebar = narrow ? drawer : settings.sidebar;
+  const [maximized, setCanvasMaximized] = useState(false);
+  const canvasMaximized = canvasOpen && (maximized || narrow);
+  useEffect(() => {
+    const resize = () => { setNarrow(narrowScreen.matches); setDrawer(false); };
+    narrowScreen.addEventListener("change", resize);
+    return () => narrowScreen.removeEventListener("change", resize);
+  }, []);
+  useEffect(() => {
+    if (narrow && drawer) document.querySelector<HTMLElement>(".sidebar .new-button")?.focus();
+  }, [narrow, drawer]);
   const canvasMaximizedRef = useRef(false);
   const previousCanvas = useRef({ open: false, maximized: false });
   canvasMaximizedRef.current = canvasMaximized;
@@ -194,6 +207,7 @@ export default function App() {
   const openFile = useCallback(
     async (path: string) => {
       setCanvasMaximized(false);
+      if (narrowScreen.matches) closeCanvas();
       if (!await flush()) return;
       try {
         const text = await storage.read(path);
@@ -209,7 +223,7 @@ export default function App() {
         report(e);
       }
     },
-    [flush, report],
+    [closeCanvas, flush, report],
   );
 
   useEffect(() => {
@@ -227,7 +241,7 @@ export default function App() {
 
   const pickFolder = async () => {
     const picked = await storage.pickFolder().catch(report);
-    if (!picked) return;
+    if (!picked || picked === root) return;
     if (!await flush()) return;
     try { await flushCanvases(); } catch (e) { report(e); return; }
     setCanvasOpen(false);
@@ -239,7 +253,7 @@ export default function App() {
   };
 
   const create = async (kind: CreateKind, dir: string, placement?: Placement) => {
-    if (!root) return;
+    if (!root || !await flush()) return;
     const taken = allPaths(tree);
     const ordered = isOrdered(tree, root, dir);
     const folderName = kind === "project" ? "Untitled Project" : ordered ? "New Part" : "New Folder";
@@ -258,6 +272,7 @@ export default function App() {
         const where = placement ?? (doc && dirname(doc.path) === dir ? { after: basename(doc.path) } : "end");
         await placeInOrder(dirEntry, basename(path), where);
       }
+      if (!showSidebar) toggleSidebar();
       setRenaming(path);
       await refresh();
       if (kind === "file") await openFile(path);
@@ -269,6 +284,7 @@ export default function App() {
 
   const rename = async (path: string, name: string | null) => {
     setRenaming(null);
+    if (narrow) setDrawer(false);
     view?.focus();
     const entry = findEntry(tree, path);
     name = name?.trim() ?? "";
@@ -294,6 +310,7 @@ export default function App() {
     if (doc && isWithin(doc.path, path)) {
       const moved = to + doc.path.slice(path.length);
       setDoc((d) => (d && d.path === doc.path ? { ...d, path: moved } : d));
+      remember(moved);
       localStorage.setItem(LAST_KEY, moved);
     }
     if (project && isWithin(project.path, path)) {
@@ -442,14 +459,15 @@ export default function App() {
   const projectVersion = useRef(0);
 
   const openProject = useCallback(
-    async (path: string) => {
+    async (path: string, section?: string) => {
       const entry = findEntry(tree, path);
       if (!entry) return;
       if (!await flush()) return;
       try {
         const compiled = await compileProject(entry);
         setDoc(null);
-        setProject({ path, compiled, version: ++projectVersion.current });
+        const startAt = compiled.sections.find(s => s.path === section)?.start;
+        setProject({ path, compiled, version: ++projectVersion.current, startAt });
       } catch (e) {
         report(e);
       }
@@ -551,7 +569,7 @@ export default function App() {
 
   const createRef = useRef(create);
   createRef.current = create;
-  const toggleSidebar = () => updateSettings({ sidebar: !settings.sidebar });
+  const toggleSidebar = () => narrow ? setDrawer(!drawer) : updateSettings({ sidebar: !settings.sidebar });
   const toggleSidebarRef = useRef(toggleSidebar);
   toggleSidebarRef.current = toggleSidebar;
 
@@ -559,7 +577,10 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setTyping(false);
-        if (!panel && !palette) setFocused(false);
+        if (!panel && !palette) {
+          setFocused(false);
+          if (!renaming && !(e.target as Element)?.closest?.(".sidebar-menu, .icon-picker")) setDrawer(false);
+        }
         setPanel(null);
       }
       if (palette) return;
@@ -569,6 +590,7 @@ export default function App() {
         toggleFocus();
       } else if (key === "p" && root) {
         setFocused(false);
+        setDrawer(false);
         setPanel(null);
         setTyping(false);
         setPalette(e.shiftKey ? "actions" : "files");
@@ -584,7 +606,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [root, doc, project, panel, palette, toggleFocus]);
+  }, [root, doc, project, panel, palette, toggleFocus, renaming]);
 
   useEffect(() => {
     const previous = previousCanvas.current;
@@ -689,7 +711,7 @@ export default function App() {
   const targetDir = doc ? dirname(doc.path) : project?.path ?? root;
   const readingControls = canvasTarget && <ReadingControls key={canvasTarget} path={canvasTarget}
     project={projectOf(tree, root, canvasTarget)} sections={project?.compiled.sections}
-    view={project ? reader : view} edit={openFile} read={openProject} />;
+    view={project ? reader : view} edit={openFile} read={path => openProject(path, doc?.path)} />;
   const actions: Choice[] = [
     { name: "Open document", run: () => setPalette("files") },
     { name: "New document", run: () => create("file", targetDir) },
@@ -710,11 +732,16 @@ export default function App() {
 
   const focusMode = focused && !!doc;
   const enterFocus = doc && !canvasMaximized ? toggleFocus : undefined;
+  const classes = [
+    "app", !showSidebar && "no-sidebar", typing && doc && !canvasOpen && !panel && "typing",
+    focusMode && "focus-mode", settings.focusCount && "focus-count",
+  ].filter(Boolean).join(" ");
   return (
-    <div className={`app${settings.sidebar ? "" : " no-sidebar"}${typing && doc && !canvasOpen && !panel ? " typing" : ""}${focusMode ? " focus-mode" : ""}${settings.focusCount ? " focus-count" : ""}`} style={cssVars}>
+    <div className={classes} style={cssVars}>
       {palette && <Palette key={palette} title={palette === "files" ? "Open document" : "Find a command"}
         choices={palette === "files" ? fileChoices(root, tree, openFile) : actions} close={() => setPalette(null)} />}
-      {settings.sidebar && (
+      {narrow && drawer && <button className="drawer-backdrop" aria-label="Close sidebar" onClick={() => setDrawer(false)}/>}
+      {showSidebar && (
         <Sidebar
           root={root}
           tree={tree}
@@ -722,8 +749,8 @@ export default function App() {
           openPath={doc?.path ?? null}
           openProject={project?.path ?? null}
           renaming={renaming}
-          onOpen={openFile}
-          onOpenProject={path => { setCanvasMaximized(false); void openProject(path); }}
+          onOpen={path => { setDrawer(false); void openFile(path); }}
+          onOpenProject={path => { setDrawer(false); if (narrow) closeCanvas(); setCanvasMaximized(false); void openProject(path); }}
           onSetProject={setProjectFlag}
           onSetIcon={setIcon}
           width={settings.sidebarWidth}
@@ -733,12 +760,12 @@ export default function App() {
           onMove={move}
           onStartRename={setRenaming}
           onTrash={trash}
-          onSearch={setPalette}
+          onSearch={mode => { setDrawer(false); setPalette(mode); }}
           onPickFolder={pickFolder}
         />
       )}
       <main
-        className="main"
+        className="main" inert={narrow && drawer}
         onKeyDown={(e) =>
           !e.metaKey && !e.ctrlKey && e.key.length === 1 && (e.target as Element).closest(".cm-editor") && startTyping()
         }
@@ -768,8 +795,8 @@ export default function App() {
         <div className="workspace-panes">
         <div className="writing-surface" hidden={canvasMaximized} inert={canvasMaximized}>
         {doc && view && !focusMode && !canvasMaximized && !panel && !palette && <SelectionMenu view={view} />}
-        {doc && <DocumentBar key={doc.id} path={doc.path} root={root} save={save} retry={flush}
-          reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename}>
+        {doc && <DocumentBar key={`bar-${doc.id}`} path={doc.path} root={root} save={save} retry={flush}
+          reveal={path => { if (!showSidebar) toggleSidebar(); setReveal({ path }); }} rename={rename}>
           {readingControls}
         </DocumentBar>}
         {project && <div className="document-bar project-bar">
@@ -782,7 +809,7 @@ export default function App() {
             initial={doc.text}
             onChange={onChange}
             onReady={setView}
-            onState={setEditorState}
+            onSelection={setSelection}
             autoFocus={!renaming}
             dir={dirname(doc.path)}
             saveImage={saveImage}
@@ -791,6 +818,7 @@ export default function App() {
           <Editor
             key={`project-${project.version}`}
             scrollKey={project.path}
+            startAt={project.startAt}
             initial={project.compiled.text}
             onChange={() => {}}
             // Formatting buttons stay off: this view is for reading the whole thing through.
@@ -867,11 +895,11 @@ export default function App() {
           )}
           <Suspense fallback={<div className="empty">Opening your canvas…</div>}>
             <CanvasWorkspace key={canvasFolder.current} root={canvasFolder.current} maximized={canvasMaximized}
-              onToggleMaximized={() => { setCanvasMaximized(value => !value); setPanel(null); setTyping(false); }} onClose={closeCanvas}/>
+              onToggleMaximized={narrow ? undefined : () => { setCanvasMaximized(value => !value); setPanel(null); setTyping(false); }} onClose={closeCanvas}/>
           </Suspense>
         </aside>}
         </div>
-        {toast && <div className="toast" onClick={() => setToast(null)}>{toast}</div>}
+        {toast && <div className="toast" role="status" onClick={() => setToast(null)}>{toast}</div>}
       </main>
     </div>
   );

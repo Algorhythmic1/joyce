@@ -90,7 +90,7 @@ function Slider(props: {
         {props.label}
         <span>{props.format(props.value)}</span>
       </h3>
-      <input type="range" min={props.min} max={props.max} step={props.step} value={props.value}
+      <input aria-label={props.label} type="range" min={props.min} max={props.max} step={props.step} value={props.value}
         onChange={(e) => props.onChange(Number(e.currentTarget.value))} />
     </section>
   );

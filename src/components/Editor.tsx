@@ -9,10 +9,11 @@ const positions = new Map<string, number>();
 
 interface Props {
   scrollKey: string;
+  startAt?: number;
   initial: string;
   onChange: (doc: string, typed: boolean, fromSync: boolean) => void;
   onReady: (view: EditorView | null) => void;
-  onState?: (state: EditorState) => void;
+  onSelection?: (selection: EditorState["selection"]) => void;
   autoFocus: boolean;
   /** Folder of the document, for resolving relative image paths. */
   dir: string;
@@ -22,7 +23,7 @@ interface Props {
 }
 
 /** Mount with a `key` per document: each file gets a fresh view and undo history. */
-export function Editor({ scrollKey, initial, onChange, onReady, onState, autoFocus, dir, saveImage, readOnly, extra }: Props) {
+export function Editor({ scrollKey, startAt, initial, onChange, onReady, onSelection, autoFocus, dir, saveImage, readOnly, extra }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -37,14 +38,16 @@ export function Editor({ scrollKey, initial, onChange, onReady, onState, autoFoc
       state: EditorState.create({
         doc: initial,
         extensions: [EditorView.updateListener.of(u => {
-          if (u.selectionSet || u.docChanged) onState?.(u.state);
+          if (u.selectionSet) onSelection?.(u.state.selection);
         }), editorExtensions((doc, typed, fromSync) => onChangeRef.current(doc, typed, fromSync), imageContext(dir), { readOnly, extra })],
       }),
     });
     viewRef.current = view;
     if (autoFocus) view.focus();
     const saved = positions.get(scrollKey);
-    if (saved) view.requestMeasure({ read: () => saved, write: top => { view.scrollDOM.scrollTop = top; } });
+    if (startAt && saved == null) {
+      view.dispatch({ effects: EditorView.scrollIntoView(startAt, { y: "start", yMargin: 12 }) });
+    } else if (saved) view.requestMeasure({ read: () => saved, write: top => { view.scrollDOM.scrollTop = top; } });
     const remember = () => positions.set(scrollKey, view.scrollDOM.scrollTop);
     view.scrollDOM.addEventListener("scroll", remember);
     onReady(view);

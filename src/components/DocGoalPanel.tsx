@@ -50,7 +50,7 @@ export function DocGoalPanel({ path, goal, words, chars }: Props) {
       </div>
       <div className="doc-goal-row">
         <input
-          type="number"
+          aria-label="Document goal target" type="number"
           min={0}
           step={unit === "words" ? 50 : 100}
           placeholder="Off"

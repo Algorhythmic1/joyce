@@ -25,7 +25,7 @@ const ConnectGlyph = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="
 const TrashGlyph = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6M12 8v6"/></svg>;
 
 export default function CanvasWorkspace({ root, maximized, onToggleMaximized, onClose }: {
-  root: string; maximized: boolean; onToggleMaximized: () => void; onClose: () => void;
+  root: string; maximized: boolean; onToggleMaximized?: () => void; onClose: () => void;
 }) {
   const session = useMemo(() => canvasSession(root), [root]);
   const snapshot = useSyncExternalStore(session.subscribe, session.get);
@@ -421,12 +421,12 @@ export default function CanvasWorkspace({ root, maximized, onToggleMaximized, on
         <button className="canvas-layout-button" aria-label="Add website" title="Add website bookmark" disabled={!board} onClick={() => { finishEditing(); setWebsiteEditor({ title: "", url: "" }); }}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="3" ry="7"/><path d="M3 10h14"/></svg>
         </button>
-        <button className="canvas-layout-button" aria-label={maximized ? "Return canvas to sidebar" : "Maximize canvas"}
+        {onToggleMaximized && <button className="canvas-layout-button" aria-label={maximized ? "Return canvas to sidebar" : "Maximize canvas"}
           title={maximized ? "Return to sidebar" : "Maximize canvas"} aria-pressed={maximized} onClick={onToggleMaximized}>
           <svg viewBox="0 0 20 20" aria-hidden="true">{maximized
             ? <><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12M9 10H5m2-2-2 2 2 2"/></>
             : <path d="M7 3H3v4M13 3h4v4M3 13v4h4M17 13v4h-4"/>}</svg>
-        </button>
+        </button>}
         <button className="canvas-layout-button" aria-label="Close canvas" title="Close canvas" onClick={() => { finishEditing(); onClose(); }}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
         </button>

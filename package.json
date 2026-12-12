@@ -11,7 +11,8 @@
     "tauri": "tauri",
     "app": "tauri dev",
     "app:build": "tauri build",
-    "app:install": "tauri build --bundles app && (osascript -e 'quit app \"Joyce\"' || true) && sleep 1 && ditto src-tauri/target/release/bundle/macos/Joyce.app /Applications/Joyce.app && touch /Applications/Joyce.app && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Joyce.app && open /Applications/Joyce.app"
+    "app:install": "tauri build --bundles app && (osascript -e 'quit app \"Joyce\"' || true) && sleep 1 && ditto src-tauri/target/release/bundle/macos/Joyce.app /Applications/Joyce.app && touch /Applications/Joyce.app && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Joyce.app && open /Applications/Joyce.app",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -30,6 +31,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@tauri-apps/cli": "^2.12.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

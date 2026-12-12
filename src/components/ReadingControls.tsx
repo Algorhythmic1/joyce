@@ -43,7 +43,7 @@ export function ReadingControls({ project, path, view, sections, edit, read }: P
   useEffect(() => {
     if (!view || !chapters?.length) return;
     const scroll = () => {
-      const y = view.scrollDOM.scrollTop + 110;
+      const y = view.scrollDOM.scrollTop + 126;
       let i = 0;
       while (i + 1 < chapters.length && view.lineBlockAt(chapters[i + 1].start).top <= y) i++;
       setCurrent(i);
@@ -67,7 +67,7 @@ export function ReadingControls({ project, path, view, sections, edit, read }: P
 
   function jump(pos: number) {
     expand(false);
-    view?.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: 100 }) });
+    view?.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: 12 }) });
     if (!sections) view?.focus();
   }
   function step(i: number) {
@@ -78,7 +78,7 @@ export function ReadingControls({ project, path, view, sections, edit, read }: P
   return <div className="reading-controls" ref={host}>
     {project && <>
       <button aria-label="Previous section" disabled={index <= 0} onClick={() => step(index - 1)}>←</button>
-      <button aria-pressed={!sections} disabled={!files.length} onClick={() => sections && edit(files[index] ?? files[0])}>Edit</button>
+      <button title={chapters?.[index] ? "Edit " + chapters[index].name : "Edit section"} aria-pressed={!sections} disabled={!files.length} onClick={() => sections && edit(files[index] ?? files[0])}>Edit</button>
       <button aria-pressed={!!sections} onClick={() => !sections && read(project.path)}>Read</button>
       <button aria-label="Next section" disabled={index < 0 || index >= files.length - 1} onClick={() => step(index + 1)}>→</button>
     </>}

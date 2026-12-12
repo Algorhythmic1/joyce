@@ -1,3 +1,4 @@
+import { shortcut } from "../shortcuts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { basename, dirname, displayName, isWithin, type Entry } from "../fs";
 import { isOrdered, ancestorsOf, findEntry, type Placement } from "../projects";
@@ -54,6 +55,7 @@ export interface DragHandlers {
 export function Sidebar(props: Props) {
   const { root, tree, openPath, onCreate, onPickFolder } = props;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const menuOrigin = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [picker, setPicker] = useState<{ entry: Entry; x: number; y: number } | null>(null);
@@ -73,14 +75,14 @@ export function Sidebar(props: Props) {
 
   // Reveal the open document (or project) by expanding the folders and sections around it.
   useEffect(() => {
-    const path = openPath ?? props.openProject;
+    const path = props.renaming ?? openPath ?? props.openProject;
     if (!path) return;
     const around = ancestorsOf(tree, path) ?? [];
-    if (!openPath) around.push(path);
+    if (path === props.openProject) around.push(path);
     if (around.every((p) => expanded.has(p))) return;
     setExpanded((prev) => new Set([...prev, ...around]));
     // Only when what's open changes (or the tree first loads), so collapsing by hand sticks.
-  }, [openPath, props.openProject, tree.length > 0]);
+  }, [openPath, props.openProject, props.renaming, props.renaming && findEntry(tree, props.renaming), tree.length > 0]);
 
   useEffect(() => {
     if (!menu) return;
@@ -221,6 +223,7 @@ export function Sidebar(props: Props) {
   const openMenu = (e: React.MouseEvent, entry: Entry | null, ordered = false) => {
     e.preventDefault();
     e.stopPropagation();
+    menuOrigin.current = e.currentTarget as HTMLElement;
     const r = e.currentTarget.getBoundingClientRect();
     setMenu(e.type === "click" ? { x: r.left, y: r.bottom, entry, ordered } : { x: e.clientX, y: e.clientY, entry, ordered });
   };
@@ -264,10 +267,11 @@ export function Sidebar(props: Props) {
           <button className="new-button" aria-expanded={!!menu?.createOnly} onClick={e => {
             e.stopPropagation();
             const r = e.currentTarget.getBoundingClientRect();
+            menuOrigin.current = e.currentTarget;
             setMenu(menu?.createOnly ? null : { x: r.left, y: r.bottom + 4, entry: null, ordered: isOrdered(tree, root, targetDir), createOnly: true });
           }}>＋ New <Chevron open /></button>
-          <button className="icon-button" title="Open document (⌘P)" onClick={() => props.onSearch("files")}><SearchIcon /></button>
-          <button className="icon-button" aria-label="Find a command" title="Find a command (⇧⌘P)" onClick={() => props.onSearch("actions")}>⌘</button>
+          <button className="icon-button" title={shortcut("Open document (⌘P)")} onClick={() => props.onSearch("files")}><SearchIcon /></button>
+          <button className="icon-button" aria-label="Find a command" title={shortcut("Find a command (⇧⌘P)")} onClick={() => props.onSearch("actions")}><span aria-hidden="true">›_</span></button>
         </div>
       </div>
       <nav aria-label="Documents" role="tree"
@@ -319,7 +323,7 @@ export function Sidebar(props: Props) {
       </nav>
       {menu && (
         <div ref={menuRef} className="context-menu sidebar-menu" onKeyDown={e => {
-          if (e.key === "Escape") { setMenu(null); return; }
+          if (e.key === "Escape") { e.stopPropagation(); setMenu(null); menuOrigin.current?.focus(); return; }
           if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
           e.preventDefault();
           const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
@@ -403,11 +407,11 @@ function TreeLevel(props: LevelProps) {
           .filter(Boolean)
           .join(" ");
         return (
-          <li key={entry.path}>
+          <li role="none" key={entry.path}>
             <div
               {...drag.rowProps(entry, ordered)}
               data-path={entry.path} className={classes}
-              role="treeitem" tabIndex={0} aria-selected={selected}
+              role="treeitem" aria-level={depth + 1} tabIndex={0} aria-selected={selected}
               aria-label={entry.isDir ? entry.name : displayName(entry.name)}
               aria-expanded={expandable ? isOpen : undefined}
               style={{ paddingLeft: 10 + depth * 14 }}
@@ -440,7 +444,7 @@ function TreeLevel(props: LevelProps) {
                 ordered ? (
                   // Every row in a project has an icon slot, so names line up; click it to choose.
                   <button
-                    className={`tree-icon section-icon${entry.icon ? "" : " empty"}`}
+                    className="tree-icon section-icon"
                     title="Choose an icon"
                     draggable={false}
                     onClick={(e) => {
@@ -467,9 +471,7 @@ function TreeLevel(props: LevelProps) {
               )}
               {renaming !== entry.path && <button className="row-more" aria-label={`Actions for ${entry.name}`}
                 onDoubleClick={e => e.stopPropagation()}
-                onClick={e => {
-                  openMenu(e, entry, ordered);
-                }}>•••</button>}
+                onClick={e => openMenu(e, entry, ordered)}>•••</button>}
             </div>
             {expandable && isOpen && hasChildren && (
               <TreeLevel {...props} entries={entry.children!} depth={depth + 1} ordered={ordered || isProject} />

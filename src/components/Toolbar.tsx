@@ -1,3 +1,4 @@
+import { shortcut } from "../shortcuts";
 import type { EditorView } from "@codemirror/view";
 import { Formatting } from "./Formatting";
 import { FocusIcon, CanvasIcon, CloudIcon, ProgressRing, PublishIcon, SidebarIcon } from "./icons";
@@ -25,13 +26,13 @@ export type Panel = "type" | "progress" | "publish" | "docGoal" | "sync";
 export function Toolbar({ view, onFocus, onToggleSidebar, panel, onTogglePanel, todayProgress, hasDoc, syncState, syncTitle, canvasOpen, canvasMaximized, onToggleCanvas }: Props) {
   return (
     <header className="toolbar" data-tauri-drag-region>
-      <button className="icon-button sidebar-toggle" onClick={onToggleSidebar} title="Toggle sidebar (⌘\)">
+      <button className="icon-button sidebar-toggle" aria-label="Toggle sidebar" onClick={onToggleSidebar} title={shortcut("Toggle sidebar (⌘\\)")}>
         <SidebarIcon />
       </button>
       {canvasMaximized ? <div className="toolbar-canvas-label" data-tauri-drag-region>Ideas / Canvas</div> : <Formatting view={view} />}
       <div className="panel-buttons">
-        {onFocus && <button className="icon-button" aria-label="Focus mode" title="Focus mode (⇧⌘F)" onClick={onFocus}><FocusIcon /></button>}
-        <button className={`icon-button${canvasOpen ? " active" : ""}`} aria-label="Toggle idea canvas" aria-pressed={canvasOpen} title="Idea canvas (⇧⌘M)"
+        {onFocus && <button className="icon-button" aria-label="Focus mode" title={shortcut("Focus mode (⇧⌘F)")} onClick={onFocus}><FocusIcon /></button>}
+        <button className={`icon-button${canvasOpen ? " active" : ""}`} aria-label="Toggle idea canvas" aria-pressed={canvasOpen} title={shortcut("Idea canvas (⇧⌘M)")}
           onMouseDown={e => e.stopPropagation()} onClick={onToggleCanvas}><CanvasIcon/></button>
         <button
           className={`icon-button sync-button${panel === "sync" ? " active" : ""}${syncState ? ` sync-${syncState}` : ""}`}
@@ -61,7 +62,7 @@ export function Toolbar({ view, onFocus, onToggleSidebar, panel, onTogglePanel, 
           <ProgressRing value={todayProgress} />
         </button>
         <button
-          className={`icon-button type-button${panel === "type" ? " active" : ""}`}
+          aria-label="Typography & theme" className={`icon-button type-button${panel === "type" ? " active" : ""}`}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={() => onTogglePanel("type")}
           title="Typography & theme"

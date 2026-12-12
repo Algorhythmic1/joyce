@@ -80,6 +80,11 @@ export function editorExtensions(
     history(),
     drawSelection(),
     EditorView.lineWrapping,
+    // Keep keyboard navigation clear of the header and statistics overlays.
+    EditorView.scrollMargins.of(view => ({
+      top: view.dom.clientWidth <= 420 ? 128 : 84,
+      bottom: 52,
+    })),
     EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences" }),
     markdown({ base: markdownLanguage }),
     syntaxHighlighting(prose),

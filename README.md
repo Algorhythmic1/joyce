@@ -14,10 +14,26 @@ npm run app:install  # builds, then replaces /Applications/Joyce.app and relaunc
 npm run dev        # UI only, in a browser, backed by a fake localStorage folder
 ```
 
+Run `npm run test:ui` for the browser interaction tests. Install the Playwright browser once with `npx playwright install chromium`, or set `JOYCE_BROWSER=chrome` to use an installed Chrome.
+
+## Writing workspace
+
+Start with a blank document, open an existing folder, or try **The Night Ferry**, an editable sample project. In the desktop app each choice asks where to keep your files. The browser demo stores writing in the current browser and keeps images only until reload.
+
+Use **＋ New** for documents, folders, and projects. The sidebar search opens recent documents first. Type part of a title or path and choose with the arrow keys and Enter. Use the adjacent command button to find actions. Each row has a **•••** menu for renaming, moving to Trash, and project actions.
+
+Click the document title to rename it or a folder in its path to reveal it in the sidebar. Saving happens automatically. If a write fails, the header shows **Unsaved** and **Retry**. Keep the window open until the draft is saved.
+
+Select text for a floating formatting menu. The main toolbar offers paragraph styles, lists, links, and images. On smaller screens, open **•••** for the full set of tools. **Aa** controls the reading time estimate (200 words per minute), character count, daily progress, and writing mode. Standard keeps controls visible. Auto-hide brings them back after a pause or interaction. Focus hides the surrounding workspace until Escape, with an optional count.
+
 ## Shortcuts
+
+Use Ctrl in place of ⌘ on Windows and Linux. Browser shortcuts may be reserved by the browser.
 
 | | |
 |---|---|
+| ⌘P / ⇧⌘P | Open document / find a command |
+| ⇧⌘F / Esc | Toggle focus mode / return to writing |
 | ⌘B / ⌘I / ⇧⌘X | Bold / italic / strikethrough |
 | ⌘1 ⌘2 ⌘3 / ⌘0 | Heading level / plain paragraph |
 | ⇧⌘8 / ⇧⌘7 / ⇧⌘9 | Bullets / numbered list / quote |
@@ -29,12 +45,12 @@ npm run dev        # UI only, in a browser, backed by a fake localStorage folder
 
 For longer pieces, a **project** keeps chapters or sections as separate documents in an order you choose, and stitches them back into one continuous piece of writing.
 
-- **New project** in the sidebar header (or right-click → New Project) creates one with a first section. Any folder can become one with right-click → **Make Into Project**.
+- **＋ New → New Project** in the sidebar (or right-click → New Project) creates one with a first section. Any folder can become one with right-click → **Make Into Project**.
 - Drag sections to reorder them; a line shows where they'll land. Drag documents in and out of a project like any folder. ⌘N adds a section after the one you're editing.
 - Folders inside a project are **parts** (e.g. Part One → chapters), ordered and compiled in place.
 - Sections can have **sub-sections**, nested as deep as you like: drag a section onto the middle of another (its top or bottom edge places it before or after instead), or right-click → New Sub-section. Moving a section takes its sub-sections along; trashing one moves its sub-sections up into its place.
 - Give any section or part an **icon**: click the dot beside its name (or right-click → Icon…) and pick a symbol and a color. Icons show in the sidebar and the continuous view.
-- Click a project's name to read it as one continuous document, with a marker at each section. Click a marker to edit that section.
+- Select **Read** or the project name for a continuous read-only view. Click a section marker to edit it. The arrows navigate sections, and **Outline** jumps to Markdown headings. Reading positions are remembered during the session.
 - The outline (order, nesting, icons) lives in a hidden `.joyce.json` in the project folder. Sections stay ordinary Markdown files side by side, and losing that file only loses the outline.
 
 ## Themes

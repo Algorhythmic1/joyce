@@ -7,3 +7,7 @@ src-tauri/gen
 # Secrets (e.g. Cloudflare API tokens) never belong in git.
 .env
 .env.*
+
+# Playwright
+test-results/
+playwright-report/

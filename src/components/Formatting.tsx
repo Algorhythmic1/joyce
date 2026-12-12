@@ -1,3 +1,4 @@
+import { shortcut } from "../shortcuts";
 import { useEffect, useRef, useState } from "react";
 import { syntaxTree } from "@codemirror/language";
 import type { EditorView } from "@codemirror/view";
@@ -55,10 +56,10 @@ export function Formatting({ view }: { view: EditorView | null }) {
   const button = (t: Tool, full = false) => (
     <button key={t.name} className={full ? "format-item" : "icon-button"} disabled={!view}
       aria-label={t.name} aria-pressed={t.node ? active.has(t.node) : undefined}
-      title={t.key ? t.name + " (" + t.key + ")" : t.name}
+      title={t.key ? t.name + " (" + shortcut(t.key) + ")" : t.name}
       onMouseDown={e => e.preventDefault()}
       onClick={() => { setMenu(null); if (view) t.run(view); }}>
-      {t.icon}{full && <>{t.name}<small>{t.key}</small></>}
+      {t.icon}{full && <>{t.name}<small>{shortcut(t.key)}</small></>}
     </button>
   );
   const dropdown = (name: string, label: React.ReactNode, tools: Tool[]) => (
