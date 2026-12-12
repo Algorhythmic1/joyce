@@ -9,6 +9,7 @@ interface Props {
   initial: string;
   onChange: (doc: string, typed: boolean, fromSync: boolean) => void;
   onReady: (view: EditorView | null) => void;
+  onState?: (state: EditorState) => void;
   autoFocus: boolean;
   /** Folder of the document, for resolving relative image paths. */
   dir: string;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /** Mount with a `key` per document: each file gets a fresh view and undo history. */
-export function Editor({ initial, onChange, onReady, autoFocus, dir, saveImage, readOnly, extra }: Props) {
+export function Editor({ initial, onChange, onReady, onState, autoFocus, dir, saveImage, readOnly, extra }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -32,7 +33,9 @@ export function Editor({ initial, onChange, onReady, autoFocus, dir, saveImage, 
       parent: host.current!,
       state: EditorState.create({
         doc: initial,
-        extensions: editorExtensions((doc, typed, fromSync) => onChangeRef.current(doc, typed, fromSync), imageContext(dir), { readOnly, extra }),
+        extensions: [EditorView.updateListener.of(u => {
+          if (u.selectionSet || u.docChanged) onState?.(u.state);
+        }), editorExtensions((doc, typed, fromSync) => onChangeRef.current(doc, typed, fromSync), imageContext(dir), { readOnly, extra })],
       }),
     });
     viewRef.current = view;

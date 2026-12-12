@@ -1,8 +1,6 @@
 import type { EditorView } from "@codemirror/view";
-import {
-  insertLink, setHeading, toggleBullets, toggleInline, toggleNumbers, toggleQuote,
-} from "../editor/commands";
-import { BulletsIcon, CanvasIcon, CloudIcon, CodeIcon, LinkIcon, NumbersIcon, ProgressRing, PublishIcon, QuoteIcon, SidebarIcon } from "./icons";
+import { Formatting } from "./Formatting";
+import { CanvasIcon, CloudIcon, ProgressRing, PublishIcon, SidebarIcon } from "./icons";
 
 interface Props {
   canvasOpen: boolean;
@@ -21,30 +19,6 @@ interface Props {
   syncTitle: string;
 }
 
-type Tool = { label: React.ReactNode; title: string; run: (v: EditorView) => boolean };
-
-const GROUPS: Tool[][] = [
-  [
-    { label: <b>B</b>, title: "Bold (⌘B)", run: toggleInline("**") },
-    { label: <i style={{ fontFamily: "ui-serif, Georgia, serif" }}>I</i>, title: "Italic (⌘I)", run: toggleInline("*") },
-    { label: <s>S</s>, title: "Strikethrough (⇧⌘X)", run: toggleInline("~~") },
-  ],
-  [
-    { label: "H1", title: "Heading 1 (⌘1)", run: setHeading(1) },
-    { label: "H2", title: "Heading 2 (⌘2)", run: setHeading(2) },
-    { label: "H3", title: "Heading 3 (⌘3)", run: setHeading(3) },
-  ],
-  [
-    { label: <QuoteIcon />, title: "Quote (⇧⌘9)", run: toggleQuote },
-    { label: <BulletsIcon />, title: "Bulleted list (⇧⌘8)", run: toggleBullets },
-    { label: <NumbersIcon />, title: "Numbered list (⇧⌘7)", run: toggleNumbers },
-  ],
-  [
-    { label: <LinkIcon />, title: "Link (⌘K)", run: insertLink },
-    { label: <CodeIcon />, title: "Code (⌘E)", run: toggleInline("`") },
-  ],
-];
-
 export type Panel = "type" | "progress" | "publish" | "docGoal" | "sync";
 
 export function Toolbar({ view, onToggleSidebar, panel, onTogglePanel, todayProgress, hasDoc, syncState, syncTitle, canvasOpen, canvasMaximized, onToggleCanvas }: Props) {
@@ -53,25 +27,7 @@ export function Toolbar({ view, onToggleSidebar, panel, onTogglePanel, todayProg
       <button className="icon-button sidebar-toggle" onClick={onToggleSidebar} title="Toggle sidebar (⌘\)">
         <SidebarIcon />
       </button>
-      {canvasMaximized ? <div className="toolbar-canvas-label" data-tauri-drag-region>Ideas / Canvas</div> : <div className="format-tools" data-tauri-drag-region>
-        {GROUPS.map((group, i) => (
-          <div className="tool-group" key={i}>
-            {group.map((tool) => (
-              <button
-                key={tool.title}
-                className="icon-button"
-                title={tool.title}
-                disabled={!view}
-                // Keep focus (and the selection) in the editor.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => view && tool.run(view)}
-              >
-                {tool.label}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>}
+      {canvasMaximized ? <div className="toolbar-canvas-label" data-tauri-drag-region>Ideas / Canvas</div> : <Formatting view={view} />}
       <div className="panel-buttons">
         <button className={`icon-button${canvasOpen ? " active" : ""}`} aria-label="Toggle idea canvas" aria-pressed={canvasOpen} title="Idea canvas (⇧⌘M)"
           onMouseDown={e => e.stopPropagation()} onClick={onToggleCanvas}><CanvasIcon/></button>

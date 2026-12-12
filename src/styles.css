@@ -218,24 +218,36 @@ button {
   padding-left: calc(10px + var(--traffic-lights));
 }
 
-.format-tools {
-  flex: 1;
+.format-tools, .tool-group, .format-group > button.icon-button {
   display: flex;
-  justify-content: center;
-  gap: 14px;
+  align-items: center;
+  gap: 4px;
 }
-
-.tool-group {
-  display: flex;
-  gap: 1px;
+.format-tools { flex: 1; justify-content: center; min-width: 0; }
+.tool-group { gap: 1px; }
+.format-group { position: relative; }
+.format-group > button.icon-button { gap: 7px; padding: 0 8px; }
+.format-menu {
+  position: absolute; left: 0; top: calc(100% + 6px);
+  min-width: 200px; max-height: calc(100dvh - 56px); overflow-y: auto;
+  background: var(--panel-bg); box-shadow: var(--shadow); padding: 5px;
+  border-radius: 10px; color: var(--text);
 }
-
-@container joyce-main (max-width: 600px) {
-  .format-tools { gap: 6px; }
-  .format-tools .tool-group:nth-child(n + 3) { display: none; }
+.More .format-menu { left: auto; right: 0; }
+.format-item { display: grid; grid-template-columns: 22px 1fr auto; width: 100%; gap: 6px; text-align: left; align-items: center; padding: 7px; border-radius: 6px; }
+.format-item small { color: var(--ui-text); }
+.format-item:hover { background: var(--hover); }
+.format-tools button[aria-pressed=true], .format-tools button[aria-expanded=true] { color: var(--accent); background: var(--selected); }
+@container joyce-main (min-width: 720px) {
+  .More .format-item:not(:first-child) { display: none; }
 }
-@container joyce-main (max-width: 420px) {
-  .format-tools .tool-group { display: none; }
+@container joyce-main (max-width: 719px) {
+  .format-tools .Lists, .format-tools .tool-group:last-of-type { display: none; }
+  .format-tools > .tool-group:nth-child(4) { display: none; }
+}
+@container joyce-main (max-width: 510px) {
+  .format-tools > :not(.More) { display: none; }
+  .More .format-menu { left: -28px; right: auto; }
 }
 
 .icon-button {

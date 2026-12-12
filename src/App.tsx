@@ -73,6 +73,7 @@ export default function App() {
   const [project, setProject] = useState<{ path: string; compiled: Compiled; version: number } | null>(null);
   const [words, setWords] = useState(0);
   const [chars, setChars] = useState(0);
+  const [, setEditorState] = useState<EditorView["state"]>();
   const [view, setView] = useState<EditorView | null>(null);
   const [reveal, setReveal] = useState<{ path: string } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -735,6 +736,7 @@ export default function App() {
             initial={doc.text}
             onChange={onChange}
             onReady={setView}
+            onState={setEditorState}
             autoFocus={!renaming}
             dir={dirname(doc.path)}
             saveImage={saveImage}

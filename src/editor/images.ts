@@ -103,7 +103,7 @@ const imageField = StateField.define<DecorationSet>({
 });
 
 /** Inserts each image on a line of its own, keeping text above and below intact. */
-async function insertImages(view: EditorView, files: File[], pos: number) {
+export async function insertImages(view: EditorView, files: File[], pos: number) {
   const ctx = view.state.facet(imageContext);
   if (!ctx) return;
   for (const file of files) {
@@ -114,7 +114,8 @@ async function insertImages(view: EditorView, files: File[], pos: number) {
       console.error(e);
       continue;
     }
-    if (!src) continue;
+    if (!src || !view.dom.isConnected) continue;
+    pos = Math.min(pos, view.state.doc.length);
     const line = view.state.doc.lineAt(pos);
     // Splitting a paragraph shouldn't leave stray spaces at the break.
     const offset = pos - line.from;
