@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
+import { Chevron } from "./components/icons";
 import { DocumentBar } from "./components/DocumentBar";
 import { SelectionMenu } from "./components/Formatting";
 import { Welcome } from "./components/Welcome";
@@ -790,11 +791,20 @@ export default function App() {
                 </span>
               )}
               {docState === "met" && docGoal?.mode !== "atMost" && <span className="statusbar-check"> ✓</span>}
+              <Chevron open />
             </button>
-            <span className="statusbar-sep">·</span>
-            <span>
-              {goals.daily ? `${today.toLocaleString()} / ${goals.daily.toLocaleString()} today` : `${today.toLocaleString()} today`}
-            </span>
+            {settings.showCharacters && docGoal?.unit !== "chars" && <span>· {chars.toLocaleString()} characters</span>}
+            {settings.showReadingTime && <span title="Estimated at 200 words per minute">· {Math.ceil(words / 200)} min read</span>}
+            {settings.showToday && <button className="daily-status" title="Progress & goals"
+              onMouseDown={e => e.stopPropagation()} onClick={() => setPanel(panel === "progress" ? null : "progress")}>
+              Today {today.toLocaleString()}
+              {!!goals.daily && <>
+                <span className="mini-meter" aria-hidden="true">
+                  <span style={{ width: Math.min(100, today / goals.daily * 100) + "%" }} />
+                </span>
+                {Math.round(today / goals.daily * 100)}%
+              </>}
+            </button>}
           </footer>
         )}
         </div>

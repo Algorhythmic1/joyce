@@ -47,6 +47,14 @@ export function SettingsPanel({ settings, onChange }: Props) {
       <Slider label="Line width" value={settings.measure} min={40} max={100} step={2}
         format={(v) => `${v} ch`} onChange={(measure) => onChange({ measure })} />
 
+      <section className="status-settings">
+        <h3>Writing statistics</h3>
+        {([["showReadingTime", "Reading time"], ["showCharacters", "Characters"], ["showToday", "Today’s progress"]] as const)
+          .map(([key, label]) => <label key={key}>
+            <input type="checkbox" checked={settings[key]} onChange={e => onChange({ [key]: e.target.checked })} />
+            {label}
+          </label>)}
+      </section>
       <section>
         <h3>Theme</h3>
         <div className="segmented">

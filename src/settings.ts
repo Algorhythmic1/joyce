@@ -8,6 +8,9 @@ export interface Settings {
   measure: number;
   theme: Theme;
   sidebar: boolean;
+  showReadingTime: boolean;
+  showToday: boolean;
+  showCharacters: boolean;
   /** Sidebar width in pixels. */
   sidebarWidth: number;
   /** Ideas canvas pane width in pixels, or null for its natural width. */
@@ -47,6 +50,9 @@ export const DEFAULT_SETTINGS: Settings = {
   measure: 66,
   theme: "auto",
   sidebar: true,
+  showReadingTime: true,
+  showToday: true,
+  showCharacters: false,
   sidebarWidth: SIDEBAR_WIDTH.default,
   canvasWidth: null,
 };

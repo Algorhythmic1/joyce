@@ -54,6 +54,7 @@ function Progress({ onEditGoals }: { onEditGoals: () => void }) {
         )}
       </section>
 
+      <p className="hint">Pasted text counts toward document length. Daily, weekly and monthly goals count words you type across documents.</p>
       <section className="stat-row">
         <Stat label="Streak" value={`${streak(days, goals)}`} unit={streak(days, goals) === 1 ? "day" : "days"} />
         <Stat label="Time today" value={duration(today.seconds)} />
