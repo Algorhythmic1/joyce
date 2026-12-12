@@ -30,7 +30,12 @@ class SectionMark extends WidgetType {
     label.type = "button";
     label.textContent = this.section.name;
     label.title = this.section.isPart ? "Part" : `Edit “${this.section.name}”`;
-    if (!this.section.isPart) label.onclick = () => this.onOpen(this.section.path);
+    if (!this.section.isPart) {
+      label.onclick = () => this.onOpen(this.section.path);
+      const hint = document.createElement("span");
+      hint.textContent = "Edit section";
+      label.appendChild(hint);
+    } else label.disabled = true;
     if (this.section.icon) label.prepend(iconElement(this.section.icon, 12));
     mark.appendChild(label);
     return mark;

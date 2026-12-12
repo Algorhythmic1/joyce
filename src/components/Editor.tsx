@@ -5,7 +5,10 @@ import { editorExtensions } from "../editor/setup";
 import { imageCompartment, imageContextExtension } from "../editor/images";
 import { storage } from "../fs";
 
+const positions = new Map<string, number>();
+
 interface Props {
+  scrollKey: string;
   initial: string;
   onChange: (doc: string, typed: boolean, fromSync: boolean) => void;
   onReady: (view: EditorView | null) => void;
@@ -19,7 +22,7 @@ interface Props {
 }
 
 /** Mount with a `key` per document: each file gets a fresh view and undo history. */
-export function Editor({ initial, onChange, onReady, onState, autoFocus, dir, saveImage, readOnly, extra }: Props) {
+export function Editor({ scrollKey, initial, onChange, onReady, onState, autoFocus, dir, saveImage, readOnly, extra }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -40,8 +43,13 @@ export function Editor({ initial, onChange, onReady, onState, autoFocus, dir, sa
     });
     viewRef.current = view;
     if (autoFocus) view.focus();
+    const saved = positions.get(scrollKey);
+    if (saved) view.requestMeasure({ read: () => saved, write: top => { view.scrollDOM.scrollTop = top; } });
+    const remember = () => positions.set(scrollKey, view.scrollDOM.scrollTop);
+    view.scrollDOM.addEventListener("scroll", remember);
     onReady(view);
     return () => {
+      view.scrollDOM.removeEventListener("scroll", remember);
       onReady(null);
       view.destroy();
     };

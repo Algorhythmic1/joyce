@@ -1699,3 +1699,24 @@ body.resizing * {
 .typing .daily-status { pointer-events: none; }
 .status-settings label { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
 .status-settings input { accent-color: var(--accent); }
+
+.writing-surface { container: writing / inline-size; }
+.reading-controls { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+.reading-controls button:is([aria-pressed=true], [aria-expanded=true]) { background: var(--selected); color: var(--accent); }
+.reading-controls button:disabled { opacity: .4; }
+.project-bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-bar > span { white-space: nowrap; margin-left: 6px; }
+.outline-menu {
+  position: absolute; right: 10px; top: 100%; width: min(300px, 95%);
+  padding: 6px; background: var(--panel-bg); border-radius: 10px;
+  max-height: 55vh; overflow: auto; box-shadow: var(--shadow);
+}
+.outline-menu button { display: block; width: 100%; padding: 8px; text-align: left; }
+.outline-menu p { padding: 6px; }
+.outline-menu .chapter { font-weight: 650; }
+.cm-section-mark button span { opacity: 0; color: var(--accent); }
+.cm-section-mark button:is(:hover,:focus-visible) span { opacity: 1; }
+@container writing (max-width: 560px) {
+  .breadcrumbs { display: none; }
+  .document-bar { padding-inline: 6px; }
+}

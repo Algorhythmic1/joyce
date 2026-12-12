@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import type { EditorView } from "@codemirror/view";
 import { Palette, fileChoices, remember, type Choice } from "./components/Palette";
 import { Chevron } from "./components/icons";
+import { ReadingControls } from "./components/ReadingControls";
 import { DocumentBar } from "./components/DocumentBar";
 import { SelectionMenu } from "./components/Formatting";
 import { Welcome } from "./components/Welcome";
@@ -77,6 +78,7 @@ export default function App() {
   const [words, setWords] = useState(0);
   const [chars, setChars] = useState(0);
   const [, setEditorState] = useState<EditorView["state"]>();
+  const [reader, setReader] = useState<EditorView | null>(null);
   const [view, setView] = useState<EditorView | null>(null);
   const [reveal, setReveal] = useState<{ path: string } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -194,6 +196,7 @@ export default function App() {
       if (!await flush()) return;
       try {
         const text = await storage.read(path);
+        setTyping(false);
         setProject(null);
         setDoc({ id: ++nextId.current, path, text });
         lastCount.current = countWords(text);
@@ -657,6 +660,9 @@ export default function App() {
   }
 
   const targetDir = doc ? dirname(doc.path) : project?.path ?? root;
+  const readingControls = canvasTarget && <ReadingControls key={canvasTarget} path={canvasTarget}
+    project={projectOf(tree, root, canvasTarget)} sections={project?.compiled.sections}
+    view={project ? reader : view} edit={openFile} read={openProject} />;
   const actions: Choice[] = [
     { name: "Open document", run: () => setPalette("files") },
     { name: "New document", run: () => create("file", targetDir) },
@@ -731,10 +737,16 @@ export default function App() {
         <div className="writing-surface" hidden={canvasMaximized} inert={canvasMaximized}>
         {doc && view && !canvasMaximized && !panel && !palette && <SelectionMenu view={view} />}
         {doc && <DocumentBar key={doc.id} path={doc.path} root={root} save={save} retry={flush}
-          reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename} />}
+          reveal={path => { updateSettings({ sidebar: true }); setReveal({ path }); }} rename={rename}>
+          {readingControls}
+        </DocumentBar>}
+        {project && <div className="document-bar project-bar">
+          <strong>{basename(project.path)}</strong><span>Read only</span>{readingControls}
+        </div>}
         {doc ? (
           <Editor
             key={doc.id}
+            scrollKey={doc.path}
             initial={doc.text}
             onChange={onChange}
             onReady={setView}
@@ -746,10 +758,11 @@ export default function App() {
         ) : project ? (
           <Editor
             key={`project-${project.version}`}
+            scrollKey={project.path}
             initial={project.compiled.text}
             onChange={() => {}}
             // Formatting buttons stay off: this view is for reading the whole thing through.
-            onReady={() => {}}
+            onReady={setReader}
             autoFocus={false}
             readOnly
             dir={project.path}
